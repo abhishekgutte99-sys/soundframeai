@@ -1,0 +1,169 @@
+// SoundFrame Production PostgreSQL Schema (Prisma ORM)
+// Run: npx prisma migrate dev --name init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AspectRatio {
+  RATIO_16_9
+  RATIO_9_16
+  RATIO_1_1
+}
+
+enum SceneStatus {
+  DRAFT
+  APPROVED
+  GENERATING
+  RENDERED
+  FAILED
+}
+
+enum RenderStatus {
+  QUEUED
+  ANALYZING_BEATS
+  GENERATING_SCENES
+  STITCHING_FFMPEG
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum VideoProvider {
+  MOCK
+  KLING
+  RUNWAY
+  LUMA
+  SORA
+  REPLICATE_WAN
+  GEMINI_OMNI
+}
+
+enum SongSection {
+  INTRO
+  VERSE
+  PRE_CHORUS
+  CHORUS
+  BRIDGE
+  DROP
+  OUTRO
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  displayName  String?
+  avatarUrl    String?
+  credits      Int       @default(120)
+  projects     Project[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([email])
+}
+
+model Project {
+  id                   String        @id @default(cuid())
+  userId               String
+  user                 User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title                String
+  conceptPrompt        String        @db.Text
+  stylePresetId        String
+  aspectRatio          AspectRatio   @default(RATIO_16_9)
+  pacing               Int           @default(62) // 0=Slow/Dreamy, 100=Fast/Beat-Cut
+  lyricsRaw            String?       @db.Text
+  kineticLyricsEnabled Boolean       @default(true)
+  characterNotes       String?       @db.Text
+  characterRefS3Key    String?
+  globalStyleSeed      Int
+  visualBibleJson      Json?
+  selectionStartSec    Float         @default(0)
+  selectionEndSec      Float?
+  audioTrack           AudioTrack?
+  scenes               Scene[]
+  renderJobs           RenderJob[]
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  @@index([userId, updatedAt])
+}
+
+model AudioTrack {
+  id               String   @id @default(cuid())
+  projectId        String   @unique
+  project          Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  originalFileName String
+  mimeType         String
+  fileSizeBytes    Int
+  s3Key            String
+  durationSec      Float
+  sampleRate       Int
+  channels         Int
+  bpm              Float
+  musicalKey       String
+  mood             String
+  beatTimestamps   Json     // number[]
+  energyPeaks      Json     // { timeSec: number, energy: number }[]
+  energyCurve      Json     // number[] normalized 0..1
+  segments         Json     // { label, startSec, endSec, avgEnergy }[]
+  whisperLyrics    Json?    // { startSec, endSec, text, words[] }[]
+  analyzedAt       DateTime @default(now())
+}
+
+model Scene {
+  id             String      @id @default(cuid())
+  projectId      String
+  project        Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  index          Int
+  sectionLabel   SongSection @default(VERSE)
+  startSec       Float
+  endSec         Float
+  beatLocked     Boolean     @default(true)
+  lyricsSnippet  String      @default("") @db.Text
+  visualPrompt   String      @db.Text
+  cameraMotion   String
+  transitionIn   String
+  energyLevel    Float       @default(0.5)
+  colorPalette   Json        // [hex1, hex2, hex3]
+  keyframeSeed   Int
+  keyframeS3Key  String?
+  videoClipS3Key String?
+  status         SceneStatus @default(DRAFT)
+  retryCount     Int         @default(0)
+  lastError      String?     @db.Text
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@unique([projectId, index])
+  @@index([projectId, startSec])
+}
+
+model RenderJob {
+  id                 String        @id @default(cuid())
+  projectId          String
+  project            Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  bullMqJobId        String?       @unique
+  provider           VideoProvider @default(MOCK)
+  resolution         String        @default("1080p") // "1080p" | "4K"
+  status             RenderStatus  @default(QUEUED)
+  progressPct        Int           @default(0)
+  currentSceneIndex  Int           @default(0)
+  totalScenes        Int
+  burnInLyrics       Boolean       @default(true)
+  outputS3Key        String?
+  outputDurationSec  Float?
+  errorMessage       String?       @db.Text
+  eventLogJson       Json          @default("[]")
+  startedAt          DateTime?
+  completedAt        DateTime?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  @@index([projectId, status])
+  @@index([createdAt])
+}

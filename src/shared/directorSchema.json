@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soundframe.studio/schemas/director-output.v1.json",
+  "title": "SoundFrame AI Director Output",
+  "description": "Structured contract produced by the AI Director LLM mapping song timestamps, energy segments, and lyrics to coherent visual prompts, camera motions, and beat-matched transitions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["projectTitle", "visualBible", "scenes"],
+  "properties": {
+    "projectTitle": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 120,
+      "description": "Short evocative title for the music video treatment."
+    },
+    "visualBible": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "globalStylePrompt",
+        "lightingDirection",
+        "colorGrading",
+        "consistencySeed",
+        "motif"
+      ],
+      "properties": {
+        "globalStylePrompt": {
+          "type": "string",
+          "description": "Shared style prefix prepended to every scene prompt for visual continuity."
+        },
+        "lightingDirection": {
+          "type": "string",
+          "description": "Consistent atmospheric lighting recipe across shots."
+        },
+        "colorGrading": {
+          "type": "string",
+          "description": "Film stock or LUT color grading direction."
+        },
+        "consistencySeed": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647,
+          "description": "Deterministic global seed passed to keyframe and video generation adapters."
+        },
+        "motif": {
+          "type": "string",
+          "description": "Recurring visual symbol linking the opening and closing frames."
+        }
+      }
+    },
+    "scenes": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 48,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "index",
+          "sectionLabel",
+          "startSec",
+          "endSec",
+          "lyricsSnippet",
+          "visualPrompt",
+          "cameraMotion",
+          "transitionIn",
+          "energyLevel",
+          "colorPalette"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sectionLabel": {
+            "type": "string",
+            "enum": ["Intro", "Verse", "Pre-Chorus", "Chorus", "Bridge", "Drop", "Outro"]
+          },
+          "startSec": {
+            "type": "number",
+            "minimum": 0
+          },
+          "endSec": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "lyricsSnippet": {
+            "type": "string",
+            "maxLength": 240,
+            "description": "Aligned lyric line(s) for kinetic caption overlay or empty string for instrumental."
+          },
+          "visualPrompt": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 700,
+            "description": "Concrete, render-ready prompt describing subject, environment, action, texture, and lens framing."
+          },
+          "cameraMotion": {
+            "type": "string",
+            "enum": [
+              "Slow Dolly In",
+              "Slow Dolly Out",
+              "Drone Orbit",
+              "Handheld Shake",
+              "Whip Pan Left",
+              "Whip Pan Right",
+              "Rack Focus",
+              "Crane Rise",
+              "Static Wide"
+            ]
+          },
+          "transitionIn": {
+            "type": "string",
+            "enum": [
+              "Hard Beat Cut",
+              "Crossfade",
+              "Glitch Flash",
+              "Whip Wipe",
+              "White Strobe",
+              "Dissolve"
+            ]
+          },
+          "energyLevel": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "colorPalette": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "string",
+              "pattern": "^#[0-9A-Fa-f]{6}$"
+            }
+          }
+        }
+      }
+    }
+  }
+}

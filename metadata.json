@@ -1,0 +1,6 @@
+{
+  "name": "SoundFrame",
+  "description": "AI music video studio that turns uploaded songs and creative direction into audio-synchronized storyboards and rendered music videos.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
